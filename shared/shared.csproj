@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>shared.Configuration</RootNamespace>
+    <Version>0.1.5</Version>
+    <Authors>Arif Widianto</Authors>
+    <RepositoryUrl>https://github.com/sikancil/dawperformoncodes-csharp</RepositoryUrl>
+  </PropertyGroup>
+
+</Project>

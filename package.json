@@ -1,0 +1,21 @@
+{
+  "name": "dawperformoncodes-csharp-monorepo",
+  "description": "C# Monorepo with REST API, WebSocket, and Vue Frontend",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "bash ./run.sh start-all",
+    "start:api": "bash ./run.sh start-api",
+    "start:websocket": "bash ./run.sh start-websocket",
+    "start:vue": "cd vue_frontend && npm run dev",
+    "stop": "bash ./run.sh stop",
+    "status": "bash ./run.sh status",
+    "test": "bash ./run.sh test",
+    "build:vue": "cd vue_frontend && npm run build"
+  },
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  }
+}

@@ -1,0 +1,82 @@
+# =============================================================================
+# DAWPerformOnCodes C# REST API - Fly.io Configuration
+# =============================================================================
+# ASP.NET Core 8.0 Minimal API with SQLite database
+# App name: dawperformoncodes-csharp-api (change to your unique app name)
+# INTERNAL_PORT: 15000
+# =============================================================================
+
+app = "dawperformoncodes-csharp-api"
+primary_region = "sin"
+
+# =============================================================================
+# BUILD CONFIGURATION
+# =============================================================================
+[build]
+  dockerfile = "Dockerfile"
+
+# =============================================================================
+# ENVIRONMENT VARIABLES
+# =============================================================================
+[env]
+  # ASP.NET Core configuration
+  ASPNETCORE_URLS = "http://+:15000"
+  ASPNETCORE_ENVIRONMENT = "Production"
+
+  # Database connection string (persistent storage)
+  # NOTE: Uses double underscore __ for nested JSON configuration
+  Database__ConnectionString = "Data Source=/data/restapi.db"
+
+  # Auto-setup migrations and seeders on startup (runs automatically in code)
+  # No additional env vars needed - handled by DatabaseSetup.cs
+
+# =============================================================================
+# HTTP SERVICE CONFIGURATION
+# =============================================================================
+[http_service]
+  internal_port = 15000
+  force_https = true
+
+  # Auto-scaling configuration (cost optimization)
+  auto_start_machines = true
+  auto_stop_machines = "stop"
+  min_machines_running = 0
+
+  # Health checks
+  [[http_service.checks]]
+    interval = 15000
+    timeout = 10000
+    grace_period = "5s"
+    method = "GET"
+    path = "/health"
+
+  # TCP/HTTP settings
+  [http_service.tcp]
+    keepalive = 30
+
+# =============================================================================
+# VOLUME STORAGE (for Database Persistence)
+# =============================================================================
+# Mount a volume for SQLite database file persistence
+[[mounts]]
+  source = "sqlite_data"
+  destination = "/data"
+
+# =============================================================================
+# VM CONFIGURATION (Minimalist - Cost Effective)
+# =============================================================================
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256
+
+# =============================================================================
+# DEPLOYMENT NOTES
+# =============================================================================
+# 1. Update 'dawperformoncodes-csharp-api' to your unique app name
+# 2. Update 'primary_region' to your closest region
+# 3. To deploy: fly deploy
+# 4. To set up: fly launch (this will create the volume mount)
+# 5. To scale: fly scale count 2 (or use fly dashboard)
+# 6. Database persists in /data due to volume mount
+# =============================================================================

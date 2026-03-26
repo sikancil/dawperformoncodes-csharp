@@ -1,0 +1,65 @@
+-- Update products with categories
+UPDATE products SET category_id = 'electronics' WHERE id IN (
+    '550e8400-0001-0001-0000-000000000001',  -- Laptop Pro 15"
+    '550e8400-0001-0001-0000-000000000002',  -- Wireless Mouse
+    '550e8400-0001-0001-0000-000000000003',  -- Mechanical Keyboard
+    '550e8400-0001-0001-0000-000000000004',  -- USB-C Hub
+    '550e8400-0001-0001-0000-000000000005',  -- 4K Monitor
+    '550e8400-0001-0001-0000-000000000006',  -- Webcam HD
+    '550e8400-0001-0001-0000-000000000007',  -- Wireless Headset
+    '550e8400-0001-0001-0000-000000000008',  -- Portable SSD 1TB
+    '550e8400-0001-0001-0000-000000000009',  -- Graphics Tablet
+    '550e8400-0001-0001-0000-000000000010',  -- Bluetooth Speaker
+    '550e8400-0001-0001-0000-000000000011',  -- Laptop Sleeve
+    '550e8400-0001-0001-0000-000000000012'   -- Docking Station
+);
+
+UPDATE products SET category_id = 'office' WHERE id IN (
+    '550e8400-0002-0002-0000-000000000001',  -- Desk Lamp LED
+    '550e8400-0002-0002-0000-000000000002',  -- Ergonomic Chair
+    '550e8400-0002-0002-0000-000000000003',  -- Standing Desk
+    '550e8400-0002-0002-0000-000000000004',  -- File Cabinet
+    '550e8400-0002-0002-0000-000000000005',  -- Whiteboard
+    '550e8400-0002-0002-0000-000000000006',  -- Desk Organizer
+    '550e8400-0002-0002-0000-000000000007',  -- Paper Clips Box
+    '550e8400-0002-0002-0000-000000000008',  -- Stapler
+    '550e8400-0002-0002-0000-000000000009',  -- Binder Set
+    '550e8400-0002-0002-0000-000000000010'   -- Calculator
+);
+
+UPDATE products SET category_id = 'accessories' WHERE id IN (
+    '550e8400-0003-0003-0000-000000000001',  -- Laptop Bag
+    '550e8400-0003-0003-0000-000000000002',  -- Screen Cleaner Kit
+    '550e8400-0003-0003-0000-000000000003',  -- Cable Management Sleeve
+    '550e8400-0003-0003-0000-000000000004',  -- Laptop Stand
+    '550e8400-0003-0003-0000-000000000005',  -- Privacy Filter
+    '550e8400-0003-0003-0000-000000000006',  -- Webcam Cover
+    '550e8400-0003-0003-0000-000000000007',  -- USB-C Cable 6ft
+    '550e8400-0003-0003-0000-000000000008',  -- HDMI Cable 6ft
+    '550e8400-0003-0003-0000-000000000009',  -- Ethernet Cable 10ft
+    '550e8400-0003-0003-0000-000000000010'   -- Power Strip 6-Outlet
+);
+
+UPDATE products SET category_id = 'furniture' WHERE id IN (
+    '550e8400-0004-0004-0000-000000000001',  -- Bookshelf
+    '550e8400-0004-0004-0000-000000000002',  -- Filing Cabinet
+    '550e8400-0004-0004-0000-000000000003',  -- Office Chair Plus
+    '550e8400-0004-0004-0000-000000000004',  -- Conference Table
+    '550e8400-0004-0004-0000-000000000005',  -- Credenza
+    '550e8400-0004-0004-0000-000000000006',  -- Side Table
+    '550e8400-0004-0004-0000-000000000007',  -- Wastebin
+    '550e8400-0004-0004-0000-000000000008',  -- Desk Pad
+    '550e8400-0004-0004-0000-000000000009'   -- Cord Organizer
+);
+
+UPDATE products SET category_id = 'software' WHERE id IN (
+    '550e8400-0005-0005-0000-000000000001',  -- Antivirus License
+    '550e8400-0005-0005-0000-000000000002',  -- Office Suite
+    '550e8400-0005-0005-0000-000000000003',  -- Cloud Storage 1TB
+    '550e8400-0005-0005-0000-000000000004',  -- Video Editing Software
+    '550e8400-0005-0005-0000-000000000005',  -- Accounting Software
+    '550e8400-0005-0005-0000-000000000006',  -- Project Management
+    '550e8400-0005-0005-0000-000000000007',  -- Design Suite
+    '550e8400-0005-0005-0000-000000000008',  -- Database Software
+    '550e8400-0005-0005-0000-000000000009'   -- Security Suite
+);
