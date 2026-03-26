@@ -1,0 +1,5 @@
+export { default as CheckIcon } from './CheckIcon.vue'
+export { default as XIcon } from './XIcon.vue'
+export { default as LoaderIcon } from './LoaderIcon.vue'
+export { default as ChevronRightIcon } from './ChevronRightIcon.vue'
+export { default as ChevronDownIcon } from './ChevronDownIcon.vue'

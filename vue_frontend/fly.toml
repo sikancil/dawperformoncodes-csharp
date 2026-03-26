@@ -1,0 +1,76 @@
+# =============================================================================
+# DAWPerformOnCodes C# Vue Frontend - Fly.io Configuration
+# =============================================================================
+# Vue 3 SPA deployed on Fly.io with Nginx
+# App name: dawperformoncodes-csharp-vue (change to your unique app name)
+# INTERNAL_PORT: 15173 (configurable via VUE_FRONTEND_PORT env var)
+# =============================================================================
+
+app = "dawperformoncodes-csharp-vue"
+primary_region = "sin"
+
+# =============================================================================
+# BUILD CONFIGURATION
+# =============================================================================
+[build]
+  dockerfile = "Dockerfile"
+
+# =============================================================================
+# ENVIRONMENT VARIABLES
+# =============================================================================
+[env]
+  # Internal port (configurable, matches nginx.conf and EXPOSE in Dockerfile)
+  # Can be overridden via fly secrets: flyctl secrets set VUE_FRONTEND_PORT=15173
+  VUE_FRONTEND_PORT = "15173"
+  PORT = "15173"
+
+  # Backend REST API URL (update with your actual REST API Fly.io app name)
+  VITE_API_URL = "https://dawperformoncodes-csharp-api.fly.dev"
+
+  # SignalR WebSocket Hub URL (update with your actual WebSocket Fly.io app name)
+  VITE_HUB_URL = "https://dawperformoncodes-csharp-websocket.fly.dev/chathub"
+
+# =============================================================================
+# HTTP SERVICE CONFIGURATION
+# =============================================================================
+[http_service]
+  internal_port = 15173
+  force_https = true
+
+  # Auto-scaling configuration (cost optimization)
+  auto_start_machines = true
+  auto_stop_machines = "stop"
+  min_machines_running = 0
+
+  # Health checks
+  [[http_service.checks]]
+    interval = 15000
+    timeout = 10000
+    grace_period = "5s"
+    method = "GET"
+    path = "/health"
+
+  # TCP/HTTP settings
+  [http_service.tcp]
+    keepalive = 30
+
+# =============================================================================
+# VM CONFIGURATION (Minimalist - Cost Effective)
+# =============================================================================
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256
+
+# =============================================================================
+# DEPLOYMENT NOTES
+# =============================================================================
+# 1. Update 'dawperformoncodes-csharp-vue' to your unique app name
+# 2. Update 'primary_region' to your closest region
+# 3. Update 'VITE_API_URL' to your REST API Fly.io URL
+# 4. Update 'VITE_HUB_URL' to your WebSocket Fly.io URL
+# 5. To deploy: fly deploy
+# 6. To set up: fly launch
+# 7. To scale: fly scale count 2 (or use fly dashboard)
+# 8. To change port: flyctl secrets set VUE_FRONTEND_PORT=<new_port>
+# =============================================================================
