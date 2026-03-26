@@ -1,0 +1,83 @@
+# =============================================================================
+# DAWPerformOnCodes C# WebSocket - Fly.io Configuration
+# =============================================================================
+# ASP.NET Core 8.0 SignalR WebSocket Server
+# App name: dawperformoncodes-csharp-websocket (change to your unique app name)
+# INTERNAL_PORT: 15100
+# =============================================================================
+
+app = "dawperformoncodes-csharp-websocket"
+primary_region = "sin"
+
+# =============================================================================
+# BUILD CONFIGURATION
+# =============================================================================
+[build]
+  dockerfile = "Dockerfile"
+
+# =============================================================================
+# ENVIRONMENT VARIABLES
+# =============================================================================
+[env]
+  # ASP.NET Core configuration
+  ASPNETCORE_URLS = "http://+:15100"
+  ASPNETCORE_ENVIRONMENT = "Production"
+
+  # AI Provider Configuration
+  # Set via flyctl secrets: flyctl secrets set AI__ProviderBaseUrl="your-provider-url"
+  AI__ProviderBaseUrl = "https://your-provider-url/v1"
+
+  # Set via flyctl secrets: flyctl secrets set AI__ProviderModel="your-model-name"
+  AI__ProviderModel = "your-model-name"
+
+  # MCP Server URL (for production deployment)
+  # This should point to your REST API's deployment URL
+  MCP__ServerUrl = "https://dawperformoncodes-csharp-api.fly.dev"
+
+# =============================================================================
+# HTTP SERVICE CONFIGURATION
+# =============================================================================
+[http_service]
+  internal_port = 15100
+  force_https = true
+
+  # Auto-scaling configuration (cost optimization)
+  auto_start_machines = true
+  auto_stop_machines = "stop"
+  min_machines_running = 0
+
+  # Health checks
+  [[http_service.checks]]
+    interval = 15000
+    timeout = 10000
+    grace_period = "5s"
+    method = "GET"
+    path = "/"
+
+  # TCP/HTTP settings
+  [http_service.tcp]
+    keepalive = 30
+
+# Allow WebSocket connections
+[checks]
+  [checks.status]
+    type = "tcp"
+
+# =============================================================================
+# VM CONFIGURATION (Minimalist - Cost Effective)
+# =============================================================================
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256
+
+# =============================================================================
+# DEPLOYMENT NOTES
+# =============================================================================
+# 1. Update 'dawperformoncodes-csharp-websocket' to your unique app name
+# 2. Update 'primary_region' to your closest region
+# 3. To deploy: fly deploy
+# 4. To set up: fly launch
+# 5. WebSocket endpoint: /chathub
+# 6. Consider adding CORS for WebSocket connections if needed
+# =============================================================================
