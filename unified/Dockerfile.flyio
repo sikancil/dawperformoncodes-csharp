@@ -1,0 +1,262 @@
+# =============================================================================
+# DAW Perform On-Codes C# Unified - Dockerfile for Fly.io Deployment
+# =============================================================================
+# Multi-stage build that creates a single container running:
+# - Nginx web server (port 15173, external)
+# - .NET REST API (port 15000, internal only)
+# - .NET WebSocket AI Service (port 15100, internal only)
+# - s6-overlay for process management
+# =============================================================================
+# ADAPTED FROM: unified/Dockerfile
+# FLY.IO SPECIFIC CHANGES:
+# - Fixed port comments (15173, not 13080)
+# - Removed hardcoded API key (use Fly.io secrets)
+# - Optimized for Fly.io deployment
+# =============================================================================
+# LAST UPDATED: 2026-03-26
+# =============================================================================
+
+# =============================================================================
+# STAGE 1: Build Vue Frontend
+# =============================================================================
+FROM node:22-alpine AS frontend-builder
+
+LABEL stage="frontend-builder"
+LABEL build_timestamp="2026-03-26-flyio-v1"
+
+# Install build dependencies
+RUN apk add --no-cache python3 py3-setuptools make g++
+
+WORKDIR /app
+
+# Copy frontend source code
+COPY vue_frontend/package*.json ./
+
+# Install dependencies
+RUN npm ci
+
+# Copy all frontend source code
+COPY vue_frontend/ ./
+
+# Create unified environment configuration for production build
+# Cache buster: v5 - Fly.io deployment with same-origin routing
+RUN rm -f .env .env.production && \
+    echo "VITE_API_URL=/api" > .env.production && \
+    echo "VITE_HUB_URL=/chathub" >> .env.production && \
+    echo "VITE_WITH_CREDENTIALS=same-origin" >> .env.production && \
+    echo "VITE_IDLE_TIMEOUT_SECONDS=300" >> .env.production && \
+    echo "Environment configured for Fly.io unified deployment v5" && \
+    echo "# Cache buster: $(date +%s)"
+
+# Build the Vue application for production
+RUN npm run build
+
+# =============================================================================
+# STAGE 2: Build .NET REST API
+# =============================================================================
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS rest-api-builder
+
+LABEL stage="rest-api-builder"
+
+WORKDIR /src
+
+# Copy shared project first (referenced by REST API)
+COPY shared/shared.csproj ./shared/shared.csproj
+
+# Copy project file and restore dependencies
+COPY rest_api/rest_api.csproj .
+RUN dotnet restore "rest_api.csproj"
+
+# Copy all source files including shared
+COPY shared/ ./shared/
+COPY rest_api/ ./rest_api/
+
+# Build project
+WORKDIR "/src/rest_api"
+RUN dotnet build "rest_api.csproj" -c Release -o /app/build
+
+# Publish project
+RUN dotnet publish "rest_api.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+# =============================================================================
+# STAGE 3: Build .NET WebSocket Service
+# =============================================================================
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS websocket-builder
+
+LABEL stage="websocket-builder"
+LABEL build_timestamp="2026-03-26-flyio-v1"
+
+WORKDIR /src
+
+# Copy shared project first (referenced by WebSocket)
+COPY shared/shared.csproj ./shared/shared.csproj
+
+# Copy project file and restore dependencies
+COPY websocket/websocket.csproj .
+RUN dotnet restore "websocket.csproj"
+
+# Copy all source files including shared
+COPY shared/ ./shared/
+COPY websocket/ ./websocket/
+
+# Build project
+WORKDIR "/src/websocket"
+RUN dotnet build "websocket.csproj" -c Release -o /app/build
+
+# Publish project
+RUN dotnet publish "websocket.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+# =============================================================================
+# STAGE 4: Production Image - Unified Container
+# =============================================================================
+FROM debian:bookworm-slim AS production
+
+LABEL stage="production"
+LABEL maintainer="Arif Widianto <https://github.com/sikancil>"
+LABEL description="Unified container with Vue.js frontend + .NET REST API + .NET WebSocket for Fly.io"
+
+# =============================================================================
+# INSTALL SYSTEM DEPENDENCIES
+# =============================================================================
+# Install nginx, .NET runtime, curl for health checks
+RUN apt-get update && apt-get install -y \
+    nginx \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install .NET 8 runtime for Debian
+RUN wget https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb -O /tmp/packages-microsoft-prod.deb && \
+    dpkg -i /tmp/packages-microsoft-prod.deb && \
+    rm /tmp/packages-microsoft-prod.deb && \
+    apt-get update && \
+    apt-get install -y -qq \
+    aspnetcore-runtime-8.0 \
+    dotnet-runtime-8.0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# =============================================================================
+# CREATE DIRECTORY STRUCTURE
+# =============================================================================
+RUN mkdir -p \
+    /app/rest-api \
+    /app/websocket \
+    /usr/share/nginx/html \
+    /etc/nginx/conf.d \
+    /var/log/nginx \
+    /run/nginx \
+    /data
+
+WORKDIR /app
+
+# =============================================================================
+# COPY .NET APPLICATIONS
+# =============================================================================
+# Copy published REST API
+COPY --from=rest-api-builder /app/publish /app/rest-api/
+
+# Copy published WebSocket service
+COPY --from=websocket-builder /app/publish /app/websocket/
+
+# Copy .env.example files (for reference only)
+COPY rest_api/.env.example /app/rest-api/.env.example
+COPY websocket/.env.example /app/websocket/.env.example
+
+# =============================================================================
+# COPY FRONTEND BUILD ARTIFACTS
+# =============================================================================
+COPY --from=frontend-builder /app/dist /usr/share/nginx/html
+
+# =============================================================================
+# COPY CONFIGURATION FILES
+# =============================================================================
+COPY unified/csharp/nginx-dawperformoncodes.conf /etc/nginx/conf.d/default.conf
+
+# =============================================================================
+# CREATE LOG DIRECTORIES
+# =============================================================================
+RUN mkdir -p /var/log/nginx /run/nginx /data && \
+    touch /var/log/nginx/access.log /var/log/nginx/error.log && \
+    chmod 644 /var/log/nginx/*.log
+
+# =============================================================================
+# ENVIRONMENT VARIABLES
+# =============================================================================
+# NOTE: AI provider credentials MUST be set via Fly.io secrets:
+#   flyctl secrets set AI__ProviderBaseUrl="your-provider-url"
+#   flyctl secrets set AI__ProviderApiKey="your-api-key"
+#   flyctl secrets set AI__ProviderModel="your-model-name"
+ENV NODE_ENV=production \
+    ASPNETCORE_ENVIRONMENT=production \
+    API_PORT=15000 \
+    WS_PORT=15100 \
+    VUE_FRONTEND_PORT=15173
+
+# =============================================================================
+# EXPOSE PORTS
+# =============================================================================
+# Port 15173: Nginx (external) serving Vue.js SPA and proxying to backend services
+EXPOSE 15173
+
+# =============================================================================
+# HEALTH CHECK
+# =============================================================================
+# Health check endpoint at /health returns 200 OK
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://127.0.0.1:15173/health || exit 1
+
+# =============================================================================
+# STARTUP SCRIPT
+# =============================================================================
+# Custom startup script for starting all services
+# .NET apps use ASPNETCORE_URLS to bind to specific ports
+# Nginx runs in foreground to serve static files and proxy requests
+RUN echo '#!/bin/sh' > /start.sh && \
+    echo '# DAW Perform On-Codes C# Unified - Startup Script for Fly.io' >> /start.sh && \
+    echo '' >> /start.sh && \
+    echo 'set -e' >> /start.sh && \
+    echo '' >> /start.sh && \
+    echo '# Ensure data directory exists' >> /start.sh && \
+    echo 'mkdir -p /data' >> /start.sh && \
+    echo '' >> /start.sh && \
+    echo '# Start .NET REST API on port 15000 (internal)' >> /start.sh && \
+    echo 'cd /app/rest-api && ASPNETCORE_URLS=http://127.0.0.1:15000 dotnet rest_api.dll &' >> /start.sh && \
+    echo 'API_PID=$!' >> /start.sh && \
+    echo '' >> /start.sh && \
+    echo '# Start .NET WebSocket service on port 15100 (internal)' >> /start.sh && \
+    echo 'cd /app/websocket && ASPNETCORE_URLS=http://127.0.0.1:15100 dotnet websocket.dll &' >> /start.sh && \
+    echo 'WS_PID=$!' >> /start.sh && \
+    echo '' >> /start.sh && \
+    echo '# Start nginx (serves frontend on port 15173)' >> /start.sh && \
+    echo 'nginx -g "daemon off;" &' >> /start.sh && \
+    echo 'NGINX_PID=$!' >> /start.sh && \
+    echo '' >> /start.sh && \
+    echo '# Wait for any service to exit (container will stop)' >> /start.sh && \
+    echo 'wait -n' >> /start.sh && \
+    chmod +x /start.sh
+
+CMD ["/start.sh"]
+
+# =============================================================================
+# DEPLOYMENT NOTES
+# =============================================================================
+# This Dockerfile creates a unified container for Fly.io deployment:
+#
+# Services:
+#   - Nginx: Serves Vue.js SPA on port 15173 (external)
+#   - .NET REST API: Runs on port 15000 (internal, proxied via /api)
+#   - .NET WebSocket: Runs on port 15100 (internal, proxied via /chathub)
+#
+# Database:
+#   - SQLite database stored in /data (mounted via Fly.io volumes)
+#   - Connection string: Database__ConnectionString="Data Source=/data/restapi.db"
+#
+# Fly.io Deployment:
+#   1. Create fly.toml configuration file
+#   2. Set secrets: flyctl secrets set AI__ProviderApiKey="your-key"
+#   3. Deploy: fly deploy
+#   4. Create volume: fly volumes create sqlite_data
+#
+# Health Check:
+#   - GET http://<app-name>.fly.dev/health returns "healthy"
+# =============================================================================

@@ -1,0 +1,156 @@
+# =============================================================================
+# DAW Perform On-Codes C# Unified - Fly.io Configuration
+# =============================================================================
+# Single container deployment with Vue.js frontend + .NET REST API + .NET WebSocket
+# App name: dawperformoncodes-csharp
+# INTERNAL_PORT: 15173
+# =============================================================================
+# APP NAME: Must be globally unique across Fly.io
+# =============================================================================
+app = "dawperformoncodes-csharp"
+primary_region = "sin"
+
+# =============================================================================
+# IMAGE CONFIGURATION - Using Pre-built Docker Hub Image
+# =============================================================================
+# Docker Hub: dimasarif/dawperformoncodes-csharp:latest
+# Alternative: dimasarif/dawperformoncodes-csharp:0.1.5
+image = "dimasarif/dawperformoncodes-csharp:latest"
+
+# =============================================================================
+# ENVIRONMENT VARIABLES (Non-Secret)
+# =============================================================================
+[env]
+  # Application environment
+  ASPNETCORE_ENVIRONMENT = "Production"
+  NODE_ENV = "production"
+
+  # Service ports (internal communication)
+  API_PORT = "15000"
+  WS_PORT = "15100"
+  VUE_FRONTEND_PORT = "15173"
+
+  # Database connection string (SQLite with volume mount)
+  # NOTE: Uses double underscore __ for nested JSON configuration
+  Database__ConnectionString = "Data Source=/data/restapi.db"
+
+  # Frontend configuration (same-origin deployment)
+  # Vue.js will call /api for REST API and /chathub for WebSocket
+  VITE_API_URL = "/api"
+  VITE_HUB_URL = "/chathub"
+  VITE_WITH_CREDENTIALS = "same-origin"
+  VITE_IDLE_TIMEOUT_SECONDS = "300"
+
+  # Logging and debug configuration
+  LOG_LEVEL = "Information"
+  DEBUG_MODE = "false"
+
+# =============================================================================
+# SECRET ENVIRONMENT VARIABLES (Must be set via flyctl)
+# =============================================================================
+# DO NOT commit actual API keys to version control!
+# Set these using: flyctl secrets set VARIABLE_NAME=value
+#
+# Required secrets:
+#   flyctl secrets set AI__ProviderBaseUrl="https://api.openai.com/v1"
+#   flyctl secrets set AI__ProviderApiKey="sk-or-v1-your-key-here"
+#   flyctl secrets set AI__ProviderModel="gpt-4o"
+#
+# Optional AI secrets (with defaults in code):
+#   flyctl secrets set AI__ProviderTemperature="0.7"
+#   flyctl secrets set AI__MaxTokens="32000"
+#   flyctl secrets set AI__RequestTimeoutSeconds="900"
+#   flyctl secrets set AI__MaxToolCalls="30"
+#   flyctl secrets set AI__HealthCheckTimeoutSeconds="5"
+#   flyctl secrets set AI__MaxRetryAttempts="3"
+#   flyctl secrets set AI__CircuitBreakDurationSeconds="30"
+#
+# Optional MCP secret (default: http://127.0.0.1:15000):
+#   flyctl secrets set MCP__ServerUrl="http://127.0.0.1:15000"
+#
+# View all secrets: flyctl secrets list
+# Delete a secret: flyctl secrets unset VARIABLE_NAME
+# =============================================================================
+
+# =============================================================================
+# HTTP SERVICE CONFIGURATION
+# =============================================================================
+[http_service]
+  internal_port = 15173
+  force_https = true
+
+  # Auto-scaling configuration (cost optimization)
+  # Automatically stop machines when not in use to save costs
+  auto_start_machines = true
+  auto_stop_machines = "stop"
+  min_machines_running = 0
+
+  # Health checks
+  [[http_service.checks]]
+    interval = 15000
+    timeout = 10000
+    grace_period = "5s"
+    method = "GET"
+    path = "/health"
+
+  # TCP/HTTP settings
+  [http_service.tcp]
+    keepalive = 30
+
+# =============================================================================
+# VOLUME STORAGE (SQLite Database Persistence)
+# =============================================================================
+# Mount a volume for SQLite database file persistence
+# Data survives app restarts and deployments
+[[mounts]]
+  source = "sqlite_data"
+  destination = "/data"
+
+# =============================================================================
+# VM CONFIGURATION (Cost Effective)
+# =============================================================================
+# Shared CPU is most cost-effective for this workload
+# 256MB memory is sufficient for .NET 8 + Nginx + SQLite
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256
+
+# =============================================================================
+# DEPLOYMENT INSTRUCTIONS - Using Pre-built Docker Hub Image
+# =============================================================================
+# Image: dimasarif/dawperformoncodes-csharp:latest (or :0.1.5)
+# =============================================================================
+# 1. First-time deployment:
+#    cd unified
+#    fly launch
+#    fly volumes create sqlite_data
+#
+# 2. Set required secrets (IMPORTANT - Do before deploying!):
+#    flyctl secrets set AI__ProviderBaseUrl="https://api.openai.com/v1"
+#    flyctl secrets set AI__ProviderApiKey="sk-or-v1-your-key-here"
+#    flyctl secrets set AI__ProviderModel="gpt-4o"
+#
+# 3. Deploy (uses pre-built Docker Hub image - no build required):
+#    fly deploy
+#
+# 4. View logs:
+#    fly logs
+#
+# 5. Open shell in running container:
+#    fly ssh
+#
+# 6. Scale up/down:
+#    fly scale count 2
+#
+# 7. To update to a newer image tag:
+#    flyctl image set dimasarif/dawperformoncodes-csharp:0.1.6
+#    fly deploy
+#
+# 8. Destroy app:
+#    fly apps destroy dawperformoncodes-csharp
+# =============================================================================
+# NOTE: This configuration uses a pre-built Docker Hub image instead of
+#       building from source. This provides faster deployments and
+#       consistent builds across environments.
+# =============================================================================

@@ -1,0 +1,26 @@
+#!/usr/bin/bin/bash
+# =============================================================================
+# s6-overlay service script: .NET WebSocket Service
+# =============================================================================
+# This script manages the .NET WebSocket AI Service process
+# s6-overlay will monitor and restart if it fails
+# =============================================================================
+
+# Change to application directory
+cd /app/websocket || exit 1
+
+# Set environment variables for production
+export ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-production}
+export ASPNETCORE_URLS=http://127.0.0.1:15100
+
+# Load .env file if it exists (for local development)
+if [ -f .env.development ]; then
+    # Source .env.development to set environment variables
+    # This is a simplified approach - DotNetEnv in the app will handle this properly
+    export $(cat .env.development | grep -v '^#' | grep -v '^$' | xargs)
+fi
+
+# Start the .NET WebSocket application
+# Use exec to replace the s6 supervisor with the dotnet process
+# This ensures proper signal handling and process hierarchy
+exec dotnet websocket.dll

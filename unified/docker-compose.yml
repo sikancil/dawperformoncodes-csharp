@@ -1,0 +1,113 @@
+# =============================================================================
+# DAWPerformOnCodes C# Unified - Docker Compose for Production Deployment
+# =============================================================================
+# Single container deployment with:
+# - Vue.js frontend (served by Nginx on port 15173)
+# - .NET REST API (internal port 15000)
+# - .NET WebSocket AI Service (internal port 15100)
+# - s6-overlay for process management
+# =============================================================================
+# Usage:
+#   docker-compose up -d              # Start all services
+#   docker-compose logs -f            # Follow logs
+#   docker-compose down               # Stop and remove containers
+#   docker-compose down -v            # Stop and remove with volumes
+# =============================================================================
+
+services:
+  dawperformoncodes:
+    # -------------------------------------------------------------------------
+    # Image Configuration
+    # -------------------------------------------------------------------------
+    build:
+      context: ..
+      dockerfile: unified/Dockerfile
+    image: dawperformoncodes-csharp:latest
+    container_name: dawperformoncodes-csharp
+
+    # -------------------------------------------------------------------------
+    # Port Mapping
+    # -------------------------------------------------------------------------
+    # 15173: Main application port (Nginx serving Vue.js frontend)
+    #        This proxies API requests to internal services
+    ports:
+      - "15173:15173"
+
+    # -------------------------------------------------------------------------
+    # Environment Variables - Development Configuration
+    # -------------------------------------------------------------------------
+    # Load environment variables from .env.development file
+    # This file contains all the configuration for development mode
+    # For production, use docker-compose.production.yml instead
+    # -------------------------------------------------------------------------
+    env_file:
+      - .env.development
+
+    # -------------------------------------------------------------------------
+    # Volume Mounts - Persistent Storage
+    # -------------------------------------------------------------------------
+    volumes:
+      # Persistent database storage
+      - dawperformoncodes-data:/data/database
+      # Optional: Mount custom nginx configuration
+      # - ./csharp/nginx-dawperformoncodes.conf:/etc/nginx/conf.d/default.conf:ro
+      # Optional: Mount custom startup script
+      # - ./csharp/entrypoint.sh:/start.sh:ro
+
+    # -------------------------------------------------------------------------
+    # Health Check
+    # -------------------------------------------------------------------------
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:15173/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+
+    # -------------------------------------------------------------------------
+    # Resource Limits (Production)
+    # -------------------------------------------------------------------------
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+    # -------------------------------------------------------------------------
+    # Restart Policy
+    # -------------------------------------------------------------------------
+    restart: unless-stopped
+
+    # -------------------------------------------------------------------------
+    # Network Configuration
+    # -------------------------------------------------------------------------
+    networks:
+      - dawperformoncodes-network
+
+    # -------------------------------------------------------------------------
+    # Logging Configuration
+    # -------------------------------------------------------------------------
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# =============================================================================
+# Named Volumes
+# =============================================================================
+volumes:
+  dawperformoncodes-data:
+    name: dawperformoncodes-data
+    driver: local
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  dawperformoncodes-network:
+    name: dawperformoncodes-network
+    driver: bridge

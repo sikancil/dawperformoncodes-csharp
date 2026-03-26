@@ -1,0 +1,9 @@
+#!/usr/bin/bin/bash
+# =============================================================================
+# s6-overlay finish script: .NET REST API
+# =============================================================================
+# This script runs when the .NET REST API stops
+# =============================================================================
+
+# Clean up if needed
+# Exit with the service's exit code

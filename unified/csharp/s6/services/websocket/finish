@@ -1,0 +1,9 @@
+#!/usr/bin/bin/bash
+# =============================================================================
+# s6-overlay finish script: .NET WebSocket Service
+# =============================================================================
+# This script runs when the .NET WebSocket service stops
+# =============================================================================
+
+# Clean up if needed
+# Exit with the service's exit code
